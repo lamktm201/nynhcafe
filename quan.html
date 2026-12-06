@@ -60,6 +60,7 @@
   .box .err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
   .c-xn{background:#e8f0fe;color:#1a56b0}
   .b-nhan{background:var(--green);color:#fff;font-size:16px !important}
+  .next{margin-top:8px;font-size:13.5px;background:#eef5ff;color:#1a3f75;border-radius:8px;padding:6px 10px;line-height:1.5}
   .reason{font-size:13.5px;color:var(--red);margin-top:6px}
   .hetwrap{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start}
   .hetgrp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -792,6 +793,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const CHIP = { "Mới": "c-moi", "Đã xác nhận": "c-xn", "Đã nhận tiền": "c-tien", "Đã giao": "c-giao", "Huỷ": "c-huy" };
 const TABS = [["cho", "Cần làm"], ["homnay", "Hôm nay"], ["xong", "Đã giao"], ["huy", "Đã huỷ"], ["het", "🍹 Hết món"]];
 const DOING = ["Mới", "Đã xác nhận", "Đã nhận tiền"];
+const LABEL = (st, ck) => ({ "Mới": "🔔 CHỜ NHẬN ĐƠN", "Đã xác nhận": ck ? "Đã nhận đơn · chờ tiền" : "Đã nhận đơn · đang làm",
+  "Đã nhận tiền": "💰 Đã có tiền · đang làm", "Đã giao": "✔ Đã giao", "Huỷ": "Đã huỷ" }[st] || esc(st));
 function inTab(o){
   if (tab === "cho") return DOING.includes(o.status);
   if (tab === "homnay") return o.time.startsWith(today());
@@ -806,20 +809,24 @@ function card(o){
     ? `<button class="b-nhan" onclick="setStatus('${o.id}','Đã xác nhận')">✔ Nhận đơn</button>` +
       `<button class="b-huy" onclick="refuse('${o.id}')">Từ chối</button>`
     : st === "Đã xác nhận"
-    ? (ck ? `<button class="b-ok" onclick="setStatus('${o.id}','Đã nhận tiền')">✔ Đã nhận tiền</button>`
-          : `<button class="b-giao" onclick="setStatus('${o.id}','Đã giao')">✔ Đã giao</button>`) +
+    ? (ck ? `<button class="b-ok" onclick="setStatus('${o.id}','Đã nhận tiền')">💰 Bấm khi đã nhận tiền</button>`
+          : `<button class="b-giao" onclick="setStatus('${o.id}','Đã giao')">🛵 Bấm khi đã giao</button>`) +
       `<button class="b-huy" onclick="refuse('${o.id}', true)">Huỷ</button>`
-    : st === "Đã nhận tiền" ? `<button class="b-giao" onclick="setStatus('${o.id}','Đã giao')">✔ Đã giao</button>`
+    : st === "Đã nhận tiền" ? `<button class="b-giao" onclick="setStatus('${o.id}','Đã giao')">🛵 Bấm khi đã giao</button>`
     : "";
+  const next = st === "Đã xác nhận" && ck ? `👉 Xem app MB có tiền vào, nội dung <b>NYNH ${esc(o.code)}</b>, rồi bấm nút dưới`
+    : st === "Đã xác nhận" ? "👉 Làm món – giao xong, thu tiền rồi bấm nút dưới"
+    : st === "Đã nhận tiền" ? "👉 Làm món – giao xong bấm nút dưới" : "";
   return `<div class="card${isNew ? " new" : ""}${st === "Đã giao" ? " done" : ""}${st === "Huỷ" ? " huy" : ""}" onclick="markSeen('${o.id}')">
     <div class="top"><span class="code">#${esc(o.code)}</span><span class="time">${esc(o.time.slice(11, 16))} · ${esc(o.time.slice(8, 10))}/${esc(o.time.slice(5, 7))}</span>
-      <span class="chip ${CHIP[st] || "c-moi"}">${st === "Mới" ? "🔔 CHỜ NHẬN ĐƠN" : esc(st)}</span></div>
+      <span class="chip ${CHIP[st] || "c-moi"}">${LABEL(st, ck)}</span></div>
     <div class="who">👤 <b>${esc(o.name)}</b> – <a href="tel:${esc(o.phone)}" onclick="event.stopPropagation()">${esc(o.phone)}</a><br>
       ${/giao/i.test(o.recv || "") ? `🛵 Giao: <b>${esc(o.addr)}</b>` : "🏪 Lấy tại quán"}</div>
     <div class="items">${o.items.map(i => `<b>${esc(i["Số lượng"])}×</b> ${esc(i["Món"])}${i["Size"] ? ` <small>(${esc(i["Size"])})</small>` : ""}`).join("<br>") || "<i>(không có chi tiết món)</i>"}</div>
     ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
     ${st === "Huỷ" && o.reason ? `<div class="reason">Lý do: ${esc(o.reason)}</div>` : ""}
     <div class="sum"><span class="pay">${ck ? `💳 Chuyển khoản<br>ND: <b>NYNH ${esc(o.code)}</b>` : "💵 Tiền mặt"}</span><span class="money">${money(o.total)}</span></div>
+    ${next ? `<div class="next">${next}</div>` : ""}
     ${acts ? `<div class="acts" onclick="event.stopPropagation()">${acts}</div>` : ""}
   </div>`;
 }
